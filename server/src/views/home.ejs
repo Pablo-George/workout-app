@@ -1840,14 +1840,9 @@
         }
 
         // ── Run tracking (Start Run) ────────────────────────────────────────
-        // On the native iOS app, @capacitor-community/background-geolocation
-        // keeps delivering positions while the phone is locked/backgrounded
-        // (it sets allowsBackgroundLocationUpdates + requests Always
-        // authorization natively). Plain web/Safari has no such capability on
-        // iOS at all, so there we fall back to navigator.geolocation, which
-        // only tracks while this tab is open and on screen.
+        // Uses navigator.geolocation, which on iOS only tracks while the app
+        // is open and on screen — browsers get no background location.
         let runWatchId = null;
-        let runNative = false;
         let runStartTime = null;
         let runPaused = false;
         let runPausedMs = 0;
@@ -1909,21 +1904,7 @@
         }
 
         async function startRunWatcher() {
-            const cap = window.Capacitor;
-            runNative = !!(cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.BackgroundGeolocation);
-            if (runNative) {
-                runWatchId = await cap.Plugins.BackgroundGeolocation.addWatcher(
-                    { backgroundMessage: 'Tracking your run', backgroundTitle: 'Run in progress', requestPermissions: true, distanceFilter: 5 },
-                    (position, error) => {
-                        if (error) {
-                            console.error('Run tracking error', error);
-                            if (!runLastPoint && runPermissionDenied(error)) abortRun('Could not access your location. Check that location access is allowed for this app in Settings.');
-                            return;
-                        }
-                        if (position) handleRunPosition(position.latitude, position.longitude, position.accuracy);
-                    }
-                );
-            } else if (navigator.geolocation) {
+            if (navigator.geolocation) {
                 runWatchId = navigator.geolocation.watchPosition(
                     pos => handleRunPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
                     err => {
@@ -1938,10 +1919,8 @@
         }
 
         function stopRunWatcher() {
-            const cap = window.Capacitor;
             if (runWatchId == null) return;
-            if (runNative) cap.Plugins.BackgroundGeolocation.removeWatcher({ id: runWatchId });
-            else navigator.geolocation.clearWatch(runWatchId);
+            navigator.geolocation.clearWatch(runWatchId);
             runWatchId = null;
         }
 

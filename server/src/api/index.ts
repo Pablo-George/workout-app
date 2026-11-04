@@ -7,7 +7,7 @@ import socialApiRoutes from "./social.js";
 import profileApiRoutes from "./profile.js";
 import calsApiRoutes from "./cals.js";
 
-// The JSON API consumed by the native iOS app. /api/music is mounted
+// The JSON API (formerly used by the native iOS app; see the ios-iced git tag). /api/music is mounted
 // separately in app.ts (behind the MUSIC_ENABLED flag, same as before this
 // existed). Group workout rooms, the admin panel, and music account-linking
 // aren't exposed as JSON yet — those stay web/HTMX-only for now.

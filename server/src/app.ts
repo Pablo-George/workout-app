@@ -69,9 +69,8 @@ app.use(calisthenicsRoutes);
 app.use(runningRoutes);
 app.use(adminRoutes);
 app.use(groupRoutes);
-// JSON API for the native iOS app (auth bridges via a bearer JWT — see
-// middleware/auth.ts's apiAuth — since it doesn't share cookie storage with
-// the ASWebAuthenticationSession used to sign in).
+// JSON API (cookie-session auth). Kept as the shared data layer for any
+// future client; the EJS pages are the primary UI.
 app.use("/api", apiRoutes, apiErrorMiddleware);
 if (MUSIC_ENABLED) {
   app.use(musicRoutes);

@@ -8,16 +8,6 @@ data/
 .env
 k8s/secret.yaml
 
-# Spring Boot (legacy)
-HELP.md
-target/
-build/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
 # IDE
 .idea
 .vscode/
@@ -38,11 +28,3 @@ build/
 
 # Windows
 *:Zone.Identifier
-
-# iOS / Xcode (Capacitor)
-ios/App/Pods/
-ios/App/build/
-ios/App/DerivedData/
-ios/App/*.xcuserstate
-ios/**/xcuserdata/
-ios/App/App/public/

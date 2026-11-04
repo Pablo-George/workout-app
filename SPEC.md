@@ -221,7 +221,7 @@ When a user first visits `/`, the app auto-creates four lifts: **Bench Press**, 
 4. User can add custom exercises via the "Add an exercise" field.
 
 ### 7. Track a Run
-1. User taps "Start Run" in the Record tab's Running sub-tab. The client starts watching device location (`@capacitor-community/background-geolocation` on the native iOS app, which keeps reporting positions while the phone is locked/backgrounded; `navigator.geolocation.watchPosition` on plain web, which only tracks while the tab stays open and in the foreground) and starts a live timer.
+1. User taps "Start Run" in the Record tab's Running sub-tab. The client starts watching device location with `navigator.geolocation.watchPosition` (which only tracks while the app stays open and in the foreground; browsers get no background location) and starts a live timer.
 2. Distance accrues client-side via the haversine distance between consecutive GPS fixes (fixes with reported accuracy worse than 50m are discarded). Distance, elapsed time, and pace update live on screen.
 3. User can pause (stops the location watch, freezes the timer) and resume, or stop to finish.
 4. On stop, the client posts the accumulated distance and duration to `POST /running/log`, creating a `RunLog` entry; the run appears at the top of the recent-runs list with its computed pace.

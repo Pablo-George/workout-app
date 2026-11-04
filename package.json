@@ -27,11 +27,5 @@
     "prisma": true,
     "protobufjs": true,
     "sqlite3": true
-  },
-  "dependencies": {
-    "@capacitor-community/background-geolocation": "^1.2.26",
-    "@capacitor/cli": "^8.5.2",
-    "@capacitor/core": "^8.5.2",
-    "@capacitor/ios": "^8.5.2"
   }
 }
