@@ -1234,6 +1234,7 @@
                     <button type="button" id="run-pause-btn" class="run-control-btn" onclick="pauseResumeRun()">Pause</button>
                     <button type="button" class="run-control-btn run-stop-btn" onclick="stopRun()">Stop</button>
                 </div>
+                <p class="muted" style="font-size:12px;line-height:1.5;margin:0;text-align:center;">Keep the app open during your run. Tracking pauses if you switch apps or lock your phone.</p>
             </div>
         </div>
 
@@ -1850,6 +1851,29 @@
         let runDistanceMi = 0;
         let runLastPoint = null;
         let runTickInterval = null;
+        let runWakeLock = null;
+
+        // Browsers stop location updates once the screen locks, so keep it on
+        // for the length of the run. iOS releases the lock whenever the app is
+        // backgrounded, so it's re-requested when the app comes back.
+        async function acquireRunWakeLock() {
+            if (!('wakeLock' in navigator) || runWakeLock || document.hidden) return;
+            try {
+                runWakeLock = await navigator.wakeLock.request('screen');
+                runWakeLock.addEventListener('release', () => { runWakeLock = null; });
+            } catch (e) {
+                runWakeLock = null; // unsupported or denied (e.g. low power mode)
+            }
+        }
+
+        function releaseRunWakeLock() {
+            if (runWakeLock) runWakeLock.release().catch(() => {});
+            runWakeLock = null;
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && runStartTime) acquireRunWakeLock();
+        });
 
         const RUN_MAX_ACCURACY_M = 50;
 
@@ -1938,6 +1962,7 @@
             document.getElementById('run-pause-btn').textContent = 'Pause';
             updateRunDisplay();
             runTickInterval = setInterval(updateRunDisplay, 1000);
+            acquireRunWakeLock();
 
             try {
                 await startRunWatcher();
@@ -1968,6 +1993,7 @@
             runPaused = false;
             runPauseStartedAt = null;
             if (runTickInterval) { clearInterval(runTickInterval); runTickInterval = null; }
+            releaseRunWakeLock();
             document.getElementById('run-start-btn').hidden = false;
             document.getElementById('run-active').hidden = true;
         }

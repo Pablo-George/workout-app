@@ -48,7 +48,10 @@ app.use(
     secret: process.env.SESSION_SECRET || "dev-secret",
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 7 * 24 * 60 * 60 * 1000 },
+    // Rolling: every request pushes expiry out again, so anyone who opens the
+    // app at least once a month stays signed in.
+    rolling: true,
+    cookie: { maxAge: 30 * 24 * 60 * 60 * 1000 },
   })
 );
 app.use(passport.initialize());
