@@ -1,0 +1,60 @@
+# Every push to master: test, build the image, push it to Forgejo's registry and roll it out on the dev cluster
+# (https://workout-dev.pablogeorge.org). "Run workflow" in the Actions tab deploys any branch to dev the same way.
+# Infrastructure: plainclover-infrastructure, live/ut/dev/workout. Secrets (repo Settings > Actions > Secrets) are set by
+# scripts/workout-dev-bootstrap.sh ci there: REGISTRY_TOKEN (push packages) and DEV_KUBECONFIG (may only patch and watch
+# the workout Deployment on dev).
+name: Deploy to dev
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+env:
+  REGISTRY: git.plainclover.com:8443
+  IMAGE: git.plainclover.com:8443/pablo/workout
+  KUBECTL_VERSION: v1.36.4
+
+jobs:
+  deploy-dev:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Typecheck and test
+        run: |
+          npm ci
+          npx prisma generate
+          npm run typecheck
+          npm test
+
+      - name: Build and push the image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u pablo --password-stdin
+          tag="sha-$(git rev-parse --short=12 HEAD)"
+          docker build -t "$IMAGE:$tag" -t "$IMAGE:dev" .
+          docker push "$IMAGE:$tag"
+          docker push "$IMAGE:dev"
+
+      # The Deployment pulls :dev on every start; changing an annotation on its pod template starts a new pod.
+      - name: Roll out on dev
+        env:
+          DEV_KUBECONFIG: ${{ secrets.DEV_KUBECONFIG }}
+        run: |
+          curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+          chmod +x /usr/local/bin/kubectl
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          printf '%s' "$DEV_KUBECONFIG" >"$KUBECONFIG"
+          kubectl patch deployment workout --type merge -p \
+            "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"plainclover.com/deployed\":\"${GITHUB_SHA}-run${GITHUB_RUN_NUMBER}\"}}}}}"
+          kubectl rollout status deployment/workout --timeout=5m

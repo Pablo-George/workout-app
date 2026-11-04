@@ -70,7 +70,18 @@ Music is disabled by default, so the app can ship without provider credentials. 
 
 ## Deployment
 
-On every push to `master`, GitHub Actions builds and pushes a Docker image to GHCR:
+The repository lives on Forgejo (`https://git.plainclover.com:8443/pablo/workout`) and push-mirrors to GitHub, which is only a backup.
+
+### Dev
+
+On every push to `master`, the Forgejo workflow `.forgejo/workflows/deploy-dev.yml` typechecks, tests, builds the image
+(`git.plainclover.com:8443/pablo/workout:dev` and `:sha-<commit>`) and rolls it out on the dev cluster:
+<https://workout-dev.pablogeorge.org>. "Run workflow" in Forgejo's Actions tab deploys any branch to dev. The
+infrastructure is in `plainclover-infrastructure` (`live/ut/dev/workout`).
+
+### Prod
+
+Until prod moves to Forgejo's registry, GitHub Actions still builds the prod image on every push that the mirror sends to GHCR:
 
 ```
 ghcr.io/pablo-george/workout.pablogeorge.org:latest
